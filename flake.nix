@@ -14,23 +14,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    flake-parts = {
-      url = "github:hercules-ci/flake-parts";
-      inputs.nixpkgs-lib.follows = "nixpkgs";
-    };
-
-    git-hooks-nix = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    mk-shell-bin.url = "github:rrbutani/nix-mk-shell-bin";
-
-    musicaloft-shell.url = "github:musicaloft/musicaloft-shell";
-
-    nix2container = {
-      url = "github:nlewo/nix2container";
-      inputs.nixpkgs.follows = "nixpkgs";
+    musicaloft-shell = {
+      url = "github:musicaloft/musicaloft-shell";
+      flake = false;
     };
 
     rust-overlay = {
@@ -46,37 +32,39 @@
 
   outputs =
     inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+    let
       systems = [
         "x86_64-linux"
         "aarch64-linux"
         "x86_64-darwin"
         "aarch64-darwin"
       ];
+      forAllSystems = inputs.nixpkgs.lib.genAttrs systems;
 
-      imports = [ inputs.devenv.flakeModule ];
-
-      perSystem =
-        {
-          config,
-          ...
-        }:
-        {
-          devenv.shells.default.imports = [
-            "${inputs.musicaloft-shell}/devenv.nix"
-            ./devenv.nix
-          ];
-
-          # package build
-          packages = config.devenv.shells.default.outputs;
-        };
-
-      flake = {
-        overlays.default = final: prev: {
-          munibot = inputs.self.packages.${prev.system}.default;
-        };
-
-        nixosModules.default = import ./nix/nixos.nix inputs.self;
+      devenvArgs = system: {
+        inherit inputs;
+        pkgs = inputs.nixpkgs.legacyPackages.${system};
+        modules = [
+          "${inputs.musicaloft-shell}/devenv.nix"
+          ./devenv.nix
+        ];
       };
+    in
+    {
+      # the shell asserts that devenv can find the project root, so entering it
+      # needs `nix develop --no-pure-eval`
+      devShells = forAllSystems (system: {
+        default = inputs.devenv.lib.mkShell (devenvArgs system);
+      });
+
+      # evaluated without forcing the shell, so packages still build in pure
+      # evaluation (e.g. from a nixos configuration using the overlay)
+      packages = forAllSystems (system: (inputs.devenv.lib.mkConfig (devenvArgs system)).outputs);
+
+      overlays.default = final: prev: {
+        munibot = inputs.self.packages.${prev.stdenv.hostPlatform.system}.default;
+      };
+
+      nixosModules.default = import ./nix/nixos.nix inputs.self;
     };
 }
