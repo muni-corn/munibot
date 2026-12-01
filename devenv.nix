@@ -104,7 +104,7 @@ in
         crateOverrides = pkgs.defaultCrateOverrides // {
           # libressl provides openssl.pc; give openssl-sys explicit access
           openssl-sys = _attrs: {
-            buildInputs = [ pkgs.libressl_4_2.dev ];
+            buildInputs = [ pkgs.libressl.dev ];
             nativeBuildInputs = [ pkgs.pkg-config ];
           };
           # mysql client bindings need libmysqlclient via pkg-config
