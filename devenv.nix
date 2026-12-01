@@ -72,82 +72,17 @@ in
 
   outputs.default =
     let
-      # Bypass devenv's config.languages.rust.import, which assumes a single
-      # root crate and fails for workspaces (cachix/devenv#2672). Instead,
-      # call crate2nix directly and access the workspace member by name.
-      crate2nixInput = config.lib.getInput {
-        name = "crate2nix";
-        url = "github:nix-community/crate2nix";
-        attribute = "outputs.default";
-        follows = [ "nixpkgs" ];
-      };
+      # dependencies are built once for the whole workspace, so every member
+      # shares the same native inputs
+      workspace = config.languages.rust.crane.importWorkspace ./. {
+        inherit buildInputs nativeBuildInputs;
 
-      crate2nixTools = pkgs.callPackage "${crate2nixInput}/tools.nix" { };
+        # embed_migrations! reads the sql migrations at compile time
+        extraPaths = [ "migrations" ];
 
-      cargoNix =
-        pkgs.callPackage
-          (crate2nixTools.generatedCargoNix {
-            name = pname;
-            src = ./.;
-          })
-          {
-            # use the same nightly toolchain configured for the dev shell
-            buildRustCrateForPkgs =
-              _:
-              pkgs.buildRustCrate.override {
-                rustc = config.languages.rust.toolchainPackage;
-                cargo = config.languages.rust.toolchainPackage;
-              };
-          };
-
-      args = {
-        crateOverrides = pkgs.defaultCrateOverrides // {
-          # libressl provides openssl.pc; give openssl-sys explicit access
-          openssl-sys = _attrs: {
-            buildInputs = [ pkgs.libressl.dev ];
-            nativeBuildInputs = [ pkgs.pkg-config ];
-          };
-          # mysql client bindings need libmysqlclient via pkg-config
-          mysqlclient-sys = _attrs: {
-            buildInputs = [ pkgs.libmysqlclient ];
-            nativeBuildInputs = [ pkgs.pkg-config ];
-          };
-
-          # customize munibot binary's build inputs
-          ${pname} = _attrs: {
-            inherit buildInputs nativeBuildInputs;
-
-            # embed rpath so the installed binary finds its dynamic libraries
-            runtimeDependencies = buildInputs;
-
-            # required by bindgen (mysql, openssl build scripts)
-            LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
-          };
-
-          # workspace crates that also need native libs
-          munibot_core = _attrs: {
-            inherit buildInputs nativeBuildInputs;
-            LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
-            # embed_migrations! resolves "../migrations" relative to the build
-            # dir, but crate2nix unpacks each crate in isolation. symlink the
-            # workspace migrations folder into the parent build directory so the
-            # relative path works correctly.
-            preBuild = ''
-              ln -s ${./migrations} ../migrations
-            '';
-          };
-
-          munibot_discord = _attrs: {
-            inherit buildInputs nativeBuildInputs;
-            LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
-          };
-
-          munibot_twitch = _attrs: {
-            inherit buildInputs nativeBuildInputs;
-            LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
-          };
-        };
+        # required by bindgen (mysql, openssl build scripts)
+        LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
       };
     in
-    cargoNix.workspaceMembers.${pname}.build.override args;
+    workspace.packages.${pname};
 }
