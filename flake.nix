@@ -2,7 +2,7 @@
   description = "munibot, the cutest bot for Discord and Twitch, personality included";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:cachix/devenv-nixpkgs/rolling";
 
     crate2nix = {
       url = "github:nix-community/crate2nix";
