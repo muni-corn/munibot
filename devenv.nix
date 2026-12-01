@@ -8,7 +8,7 @@ let
 
   # runtime dependencies
   buildInputs = with pkgs; [
-    libressl_4_2
+    libressl
     libmysqlclient
   ];
 
