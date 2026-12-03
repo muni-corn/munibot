@@ -11,10 +11,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    musicaloft-shell = {
-      url = "github:musicaloft/musicaloft-shell";
-      flake = false;
-    };
+    musicaloft-shell.url = "github:musicaloft/musicaloft-shell";
 
     rust-overlay = {
       url = "github:oxalica/rust-overlay";

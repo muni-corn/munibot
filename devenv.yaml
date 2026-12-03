@@ -13,7 +13,6 @@ inputs:
         follows: nixpkgs
   musicaloft-shell:
     url: github:musicaloft/musicaloft-shell
-    flake: false
   nixpkgs:
     url: github:cachix/devenv-nixpkgs/rolling
   rust-overlay:
