@@ -115,9 +115,11 @@ async fn on_ready(
         .await
         .context("failed to register commands globally")?;
 
-    ctx.set_activity(Some(serenity::ActivityData::watching("you sleep uwu")));
+    ctx.set_activity(Some(serenity::ActivityData::custom(
+        "watching you sleep :3",
+    )));
 
-    info!(bot_name = %ready.user.name, "discord: logged in");
+    info!(bot_name = %ready.user.name, "discord: logged in!");
 
     let new_state =
         DiscordState::new(handlers, &config, pool, ctx.http.clone(), ctx.cache.clone()).await?;
