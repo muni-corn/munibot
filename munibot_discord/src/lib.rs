@@ -1,3 +1,4 @@
+use anyhow::Context;
 use dotenvy::dotenv;
 use munibot_core::{
     config::Config,
@@ -112,7 +113,7 @@ async fn on_ready(
 ) -> serenity::Result<DiscordState, MunibotDiscordError> {
     register_globally(ctx, &framework.options().commands)
         .await
-        .expect("failed to register commands globally");
+        .context("failed to register commands globally")?;
 
     ctx.set_activity(Some(serenity::ActivityData::watching("you sleep uwu")));
 
