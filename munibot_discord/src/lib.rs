@@ -110,7 +110,7 @@ async fn on_ready(
     handlers: DiscordMessageHandlerCollection,
     config: Config,
     pool: DbPool,
-) -> serenity::Result<DiscordState, MunibotDiscordError> {
+) -> Result<DiscordState, MunibotDiscordError> {
     register_globally(ctx, &framework.options().commands)
         .await
         .context("failed to register commands globally")?;
